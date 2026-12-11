@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b2e">
+  <meta name="description" content="실습재료를 검색하고 3D 보관 지도에서 서랍을 확인하세요.">
+  <title>실습실 재료찾기</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="#map" aria-label="실습실 재료찾기 홈">실습실 재료찾기</a>
+      <nav aria-label="주 메뉴">
+        <a class="nav-button active" href="#map" aria-current="page">3D 보관 지도</a>
+      </nav>
+    </aside>
+    <main id="map">
+      <div class="content">
+        <div class="intro">
+          <div><h1>3D 보관 지도</h1><p>재료를 검색하거나 지도에서 서랍을 선택해 보관 위치를 확인하세요.</p></div>
+          <div class="actions"><button type="button" class="button secondary" id="open-import"><span aria-hidden="true">⇧</span> 엑셀 가져오기</button><button type="button" class="button primary" id="add-item"><span aria-hidden="true">＋</span> 재료 등록</button></div>
+        </div>
+        <nav id="program-tabs" class="program-tabs" aria-label="전공 선택"></nav>
+        <nav id="room-tabs" class="room-tabs" aria-label="실습실 선택"></nav>
+        <form id="search-form" class="search" role="search">
+          <label for="search-input" class="sr-only">실습재료 검색</label><span class="search-icon" aria-hidden="true"></span><input id="search-input" placeholder="재료명, 규격, 위치 코드로 검색" autocomplete="off"><button type="button" class="clear-search" id="clear-search" hidden aria-label="검색어 지우기">×</button><button type="submit" class="button primary">검색</button>
+        </form>
+        <section id="search-results" class="panel search-results" aria-label="검색 결과" hidden></section>
+        <section id="map-page" class="map-layout">
+          <div class="panel map-panel">
+            <div class="panel-head"><div><h2 id="room-title">준비보관실</h2><p id="room-description">지도에서 서랍을 클릭하세요.</p></div></div>
+            <div class="map-viewport" id="viewport">
+              <canvas id="scene" tabindex="0" aria-label="3D 실습실 지도. 방향키로 서랍을 선택할 수 있습니다."></canvas>
+              <div class="map-controls" aria-label="3D 지도 조작"><button type="button" data-camera="left" title="왼쪽으로 회전" aria-label="왼쪽으로 회전">↺</button><button type="button" data-camera="right" title="오른쪽으로 회전" aria-label="오른쪽으로 회전">↻</button><button type="button" data-camera="in" title="확대" aria-label="확대">＋</button><button type="button" data-camera="out" title="축소" aria-label="축소">−</button><button type="button" data-camera="reset" title="기본 시점" aria-label="기본 시점">⌂</button></div>
+            </div>
+            <div class="location-shortcuts" id="extra-locations" aria-label="별도 보관 위치" hidden></div>
+          </div>
+          <aside class="panel detail-panel" id="drawer-detail" aria-live="polite"></aside>
+        </section>
+      </div>
+    </main>
+  </div>
+  <dialog id="item-dialog">
+    <form id="item-form" class="modal">
+      <header><h2 id="item-title">재료 등록</h2><button type="button" class="close" data-close="item-dialog" aria-label="닫기">×</button></header>
+      <div class="fields">
+        <label class="wide">재료명 <input name="name" required maxlength="120" placeholder="예. 피펫 팁"></label>
+        <label>규격 <input name="spec" maxlength="100" placeholder="예. 200 µL"></label>
+        <label>수량 <input name="qty" type="number" min="0" max="999999999" step="any" required value="0"></label>
+        <label>단위 <input name="unit" maxlength="30" placeholder="예. 박스"></label>
+        <label>보관 위치 <select name="location" required></select></label>
+        <label class="wide" id="new-location-field" hidden>새 보관 위치 이름 <input name="newLocation" maxlength="100" placeholder="예. 별도 보관실 선반 2"></label>
+        <label class="wide">메모 <textarea name="note" rows="2" maxlength="400" placeholder="찾을 때 참고할 내용"></textarea></label>
+      </div>
+      <p class="form-error" id="item-error" role="alert"></p>
+      <footer><button type="button" class="text-button red" id="remove-item" hidden>재료 삭제</button><button type="button" class="button secondary" data-close="item-dialog">취소</button><button type="submit" class="button primary" id="submit-item">저장</button></footer>
+    </form>
+  </dialog>
+  <dialog id="import-dialog">
+    <div class="modal import-modal">
+      <header><h2>엑셀 가져오기</h2><button type="button" class="close" data-close="import-dialog" aria-label="닫기">×</button></header>
+      <p>엑셀(.xlsx)이나 CSV 파일로 재료를 한 번에 등록할 수 있습니다. 수량은 파일에 적힌 값으로 저장됩니다.</p>
+      <div class="import-tools"><button type="button" class="button secondary" id="download-template">양식 다운로드</button><button type="button" class="button secondary" data-export>재고 엑셀 내려받기</button><label class="button primary file-button" for="import-file">파일 선택</label><input type="file" id="import-file" accept=".xlsx,.csv" class="sr-only"><span id="filename"></span></div>
+      <button type="button" class="text-button red" id="clear-samples" hidden>예시 재료 지우기</button>
+      <p class="form-error" id="import-error" role="alert"></p>
+      <label id="sheet-field" hidden>시트 <select id="sheet-select"></select></label>
+      <details class="codes"><summary>보관위치 입력 방법과 서랍 코드</summary><p>지도에 연결하려면 서랍 코드(예. P-A1)를 입력하세요. 보관 장소 이름을 직접 적으면 별도 보관에 표시됩니다.</p><div id="import-codes"></div></details>
+      <div id="import-preview" aria-live="polite"></div>
+      <footer><button type="button" class="button secondary" data-close="import-dialog">취소</button><button type="button" class="button primary" id="apply-import" disabled>등록하기</button></footer>
+    </div>
+  </dialog>
+  <dialog id="confirm-dialog">
+    <form method="dialog" class="modal"><header><h2 id="confirm-title">재료 삭제</h2></header><p id="confirm-text"></p><footer><button class="button secondary" value="cancel">취소</button><button class="button danger" value="remove">삭제</button></footer></form>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
